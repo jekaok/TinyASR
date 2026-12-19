@@ -1,0 +1,8 @@
+/target/
+/publish/
+*.exe
+*.pdb
+*.log
+/config.ini
+.env
+.env.*
