@@ -67,6 +67,9 @@ const KEY_DOWN: u32 = WM_APP + 2;
 const KEY_UP: u32 = WM_APP + 3;
 const BIND: u32 = WM_APP + 4;
 const TICK: usize = 1;
+const PASTE_TICK: usize = 2;
+const PASTE_POLL_MS: u32 = 50;
+const PASTE_GRACE_MS: u64 = 1150;
 const DEFAULT_KEY: u32 = VK_LCONTROL as u32;
 const MOD_DOWN: u32 = WM_APP + 5;
 const MOD_UP: u32 = WM_APP + 6;
@@ -555,11 +558,6 @@ impl App {
             LEARN.store(false, Relaxed);
             self.tray(hwnd, NIM_MODIFY);
         }
-        if let Some(rec) = self.active.as_mut() {
-            if rec.target.is_some_and(|t| !t.still()) {
-                rec.target = None;
-            }
-        }
         if self.active.as_ref().is_some_and(|r| r.audio.failed()) {
             self.end(hwnd, true);
         } else if self
@@ -593,32 +591,51 @@ impl App {
                         self.pending = Some(Pending {
                             text,
                             target,
-                            deadline: Instant::now() + Duration::from_millis(900),
+                            deadline: Instant::now() + Duration::from_millis(PASTE_GRACE_MS),
                         });
+                        SetTimer(hwnd, PASTE_TICK, PASTE_POLL_MS, None);
                     }
                     self.tray(hwnd, NIM_MODIFY);
                 }
             }
         }
-        if let Some(p) = self.pending.take() {
-            let expired = Instant::now() >= p.deadline;
-            let can_paste = p.target.is_some_and(|t| t.still()) && !modifiers_down();
-            let wait_keys = p.target.is_some_and(|t| t.still()) && modifiers_down();
-            if wait_keys && !expired {
-                self.pending = Some(p);
-                return;
-            }
-            if clipboard(hwnd, &p.text) {
-                if !can_paste || !p.target.is_some_and(|t| t.still()) || !paste() {
-                    self.note(hwnd, self.cfg.ui.text().copied);
-                }
-            } else if !expired {
+        self.try_paste(hwnd);
+    }
+    unsafe fn try_paste(&mut self, hwnd: HWND) {
+        self.try_paste_pending(hwnd);
+        if self.pending.is_none() {
+            KillTimer(hwnd, PASTE_TICK);
+        }
+    }
+    unsafe fn try_paste_pending(&mut self, hwnd: HWND) {
+        let Some(p) = self.pending.take() else { return; };
+        let timed_out = Instant::now() >= p.deadline;
+        let ready = !timed_out && p.target.is_some_and(|t| t.still()) && !modifiers_down();
+        if !ready && !timed_out && p.target.is_some() {
+            self.pending = Some(p);
+            return;
+        }
+        if !clipboard(hwnd, &p.text) {
+            if !timed_out {
                 self.pending = Some(p);
             } else {
                 self.note(hwnd, self.cfg.ui.text().clipboard_error);
             }
+            return;
+        }
+        if !ready || Instant::now() >= p.deadline {
+            self.note(hwnd, self.cfg.ui.text().copied);
+        } else if p.target.is_some_and(|t| t.still()) && !modifiers_down() {
+            // Never retry after asking Windows to deliver a shortcut: its target
+            // may have received some or all of the key events.
+            if !paste() {
+                self.note(hwnd, self.cfg.ui.text().copied);
+            }
+        } else {
+            self.pending = Some(p);
         }
     }
+
     unsafe fn bind(&mut self, hwnd: HWND, v: u32) {
         self.bind_until = None;
         if valid_key(v) {
@@ -1051,6 +1068,7 @@ unsafe extern "system" fn wnd(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRE
             MOD_CANCEL => a.cancel_modifier(hwnd),
             BIND => a.bind(hwnd, w as u32),
             WM_TIMER if w == TICK => a.tick(hwnd),
+            WM_TIMER if w == PASTE_TICK => a.try_paste(hwnd),
             m if m != 0 && m == TASKBAR.load(Relaxed) => {
                 a.tray(hwnd, NIM_ADD);
             }

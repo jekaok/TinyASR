@@ -1,6 +1,6 @@
 # TinyASR for Windows
 
-[Русский](README.ru.md) · English · [Downloads](https://github.com/eujekaok-del/TinyASR/releases)
+[Русский](README.ru.md) · English · [Downloads](https://github.com/jekaok/TinyASR/releases)
 
 Offline voice dictation for Windows. A single executable sits in the system tray. Hold a shortcut, speak, then release it to transcribe and paste. No account, installer, Python, or separate model download required.
 
@@ -10,7 +10,7 @@ This is an independent Windows utility built with [dkaraush/tinyasr](https://git
 
 1. Download `TinyASR.exe` from Releases and run it. You may find its tray icon under the hidden-icons arrow.
 2. Place the cursor in a text field. Hold **left Ctrl**, wait for the short cue, then speak.
-3. Release the key. TinyASR inserts the recognized text without sending it. If the original field loses focus or paste is unavailable, paste manually from the clipboard.
+3. Release the key. TinyASR inserts the recognized text without sending it. If the original field temporarily loses focus, TinyASR waits up to 1.15 seconds for it to return. If focus is already there, there is no added delay. If focus does not return or the app does not accept automatic paste, paste manually from the clipboard.
 
 Open the tray menu to change the shortcut, **Interface language**, **Recognition language**, sounds, audio ducking, or Windows startup.
 
