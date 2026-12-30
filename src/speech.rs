@@ -4,35 +4,63 @@ use cpal::{
 };
 use flate2::read::GzDecoder;
 use std::{
+    cell::OnceCell,
     io::Read,
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc, Mutex,
     },
 };
-use tinyasr::{Files, Models, Transcription, Word};
+use tinyasr::{lid, Files, Models, Transcription, Word};
 
 pub const RATE: u32 = 16000;
 pub const LIMIT_SECONDS: u32 = 60;
 
-pub fn model() -> Result<Models, String> {
-    fn unzip(data: &[u8]) -> Result<Vec<u8>, String> {
-        let mut out = Vec::new();
-        GzDecoder::new(data)
-            .take(128 * 1024 * 1024)
-            .read_to_end(&mut out)
-            .map_err(|e| e.to_string())?;
-        Ok(out)
-    }
+pub struct Recognizer {
+    asr: Models,
+    // Load language identification only when Auto is first used.
+    lid: OnceCell<Result<lid::Model, String>>,
+}
+
+pub struct Recognition {
+    pub text: String,
+    pub language: Option<String>,
+    pub confidence: Option<f32>,
+}
+
+fn unzip(data: &[u8]) -> Result<Vec<u8>, String> {
+    let mut out = Vec::new();
+    GzDecoder::new(data)
+        .take(128 * 1024 * 1024)
+        .read_to_end(&mut out)
+        .map_err(|e| e.to_string())?;
+    Ok(out)
+}
+
+pub fn model() -> Result<Recognizer, String> {
     let asr = unzip(include_bytes!("../models/en-ru-uk.tzf.gz"))?;
     let vad = unzip(include_bytes!("../models/silero_vad.onnx.gz"))?;
-    let mut m = Models::load(Files {
-        asr: &asr,
-        vad: &vad,
-    })
-    .map_err(str::to_owned)?;
+    let mut m = Models::load(Files { asr: &asr, vad: &vad })
+        .map_err(str::to_owned)?;
     m.set_threads(2);
-    Ok(m)
+    Ok(Recognizer { asr: m, lid: OnceCell::new() })
+}
+
+impl Recognizer {
+    pub fn langs(&self) -> Vec<&str> {
+        self.asr.langs()
+    }
+
+    fn language_model(&self) -> Result<&lid::Model, String> {
+        self.lid.get_or_init(|| {
+            let data = unzip(include_bytes!("../models/tinylid.bin.gz"))?;
+            let vad = unzip(include_bytes!("../models/silero_vad.onnx.gz"))?;
+            let mut model = lid::Model::from_bytes(&data).map_err(str::to_owned)?;
+            model.set_vad(&vad).map_err(str::to_owned)?;
+            model.set_threads(2);
+            Ok(model)
+        }).as_ref().map_err(Clone::clone)
+    }
 }
 
 pub fn resample(input: &[f32], rate: u32) -> Vec<f32> {
@@ -99,20 +127,30 @@ pub fn words_text(words: impl IntoIterator<Item = Word>) -> String {
     text.trim().to_owned()
 }
 
-pub fn recognize(m: &Models, audio: &[f32], rate: u32, language: &str) -> String {
+pub fn recognize(m: &Recognizer, audio: &[f32], rate: u32, language: &str) -> Result<Recognition, String> {
     let pcm = resample(audio, rate);
     if pcm.len() < (RATE / 6) as usize {
-        return String::new();
+        return Ok(Recognition { text: String::new(), language: None, confidence: None });
     }
     // A short tail lets the VAD see the ending of words at key release.
     let mut padded = pcm;
     padded.resize(padded.len() + (RATE / 5) as usize, 0.0);
-    let langs = if language == "auto" {
-        vec!["ru", "uk", "en"]
+    let (selected, confidence) = if language == "auto" {
+        match m.language_model()?.detect(&padded, &["ru", "uk", "en"]) {
+            Some((lang, confidence)) => (lang, Some(confidence)),
+            None => return Ok(Recognition { text: String::new(), language: None, confidence: None }),
+        }
     } else {
-        vec![language]
+        (language.to_owned(), None)
     };
-    words_text(Transcription::new(m, &padded, &langs, 4).flatten())
+    let mut transcription = Transcription::new(&m.asr, &selected, 4)?;
+    transcription.push(&padded);
+    transcription.finish();
+    Ok(Recognition {
+        text: words_text(transcription.flatten()),
+        language: Some(selected),
+        confidence,
+    })
 }
 
 struct Data {
@@ -252,6 +290,23 @@ mod tests {
         assert_eq!(x.len(), 1600);
         assert!(x.iter().all(|p| (*p - 0.25).abs() < 1e-4));
     }
+    #[test]
+    fn fixed_modes_bypass_lid_and_auto_silence_is_empty() {
+        let m = model().unwrap();
+        let silence = vec![0.0; RATE as usize];
+        for lang in ["ru", "uk", "en"] {
+            let result = recognize(&m, &silence, RATE, lang).unwrap();
+            assert_eq!(result.language.as_deref(), Some(lang));
+            assert!(result.text.is_empty());
+            assert!(m.lid.get().is_none());
+        }
+        assert!(recognize(&m, &silence, RATE, "invalid").is_err());
+        let result = recognize(&m, &silence, RATE, "auto").unwrap();
+        assert!(result.text.is_empty());
+        assert!(result.language.is_none());
+        assert!(m.lid.get().is_some());
+    }
+
     #[test]
     fn punctuation_join() {
         let word = |text: &str, join| Word {

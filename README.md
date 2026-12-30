@@ -12,7 +12,7 @@ This is an independent Windows utility built with [dkaraush/tinyasr](https://git
 2. Place the cursor in a text field. Hold **left Ctrl**, wait for the short cue, then speak.
 3. Release the key. TinyASR inserts the recognized text without sending it. If the original field temporarily loses focus, TinyASR waits up to 1.15 seconds for it to return. If focus is already there, there is no added delay. If focus does not return or the app does not accept automatic paste, paste manually from the clipboard.
 
-Open the tray menu to change the shortcut, **Interface language**, **Recognition language**, sounds, audio ducking, or Windows startup.
+Open the tray menu to change the shortcut, **Interface language**, **Recognition language**, sounds, audio ducking, or Windows startup. Auto uses the embedded TinyLID model to select one of Russian, Ukrainian or English for each recording; very short phrases may be misclassified.
 
 | Setting | First-run default |
 | --- | --- |
@@ -38,8 +38,8 @@ cargo test --locked
 cargo build --release --locked
 ```
 
-The executable is `target\release\TinyASR.exe`. Both model files, the icon and the sound cues are embedded at build time. See [model provenance](models/SOURCES.txt), [third-party notices](THIRD_PARTY_NOTICES.md), and [release notes](CHANGELOG.md).
+The executable is `target\release\TinyASR.exe`. The ASR, TinyLID and Silero VAD models, the icon and the sound cues are embedded at build time. See [model provenance](models/SOURCES.txt), [third-party notices](THIRD_PARTY_NOTICES.md), and [release notes](CHANGELOG.md), and [v0.2.0 test results](TEST_RESULTS.md).
 
 ## License
 
-The Windows utility and the linked tinyasr engine are distributed under [GPL-3.0-or-later](LICENSE). The embedded en/ru/uk model is GPL‑3.0‑or‑later; the Silero VAD model is MIT. Releases point to the matching source at the release tag. See [third-party notices](THIRD_PARTY_NOTICES.md) for exact origins and license texts.
+From v0.2.0, the Windows utility, linked tinyasr engine and embedded en/ru/uk and TinyLID models are distributed under [Apache-2.0](LICENSE). Silero VAD remains MIT. Older v0.1.x release tags retain their original GPL-3.0-or-later terms. Releases point to the matching source at the release tag. See [third-party notices](THIRD_PARTY_NOTICES.md) for exact origins and license texts.

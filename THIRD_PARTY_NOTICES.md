@@ -1,12 +1,13 @@
 # Third-party notices / Сторонние компоненты
 
-This repository is an independent Windows dictation utility. Its code is GPL-3.0-or-later. The components below keep their own notices and terms.
+This repository is an independent Windows dictation utility. Its code is Apache-2.0 from v0.2.0. The components below keep their own notices and terms.
 
-Это независимая утилита диктовки под Windows. Её код распространяется под GPL-3.0-or-later. У сторонних компонентов сохраняются их условия и уведомления.
+Это независимая утилита диктовки под Windows. Начиная с v0.2.0 её код распространяется под Apache-2.0. У сторонних компонентов сохраняются их условия и уведомления.
 
 ## Embedded models / Встроенные модели
 
-- **tinyasr en/ru/uk**: [upstream model at `fcb04d3b46fde69a6f73461a75567f94d613f0f9`](https://github.com/dkaraush/tinyasr/blob/fcb04d3b46fde69a6f73461a75567f94d613f0f9/models/en-ru-uk.tzf.gz), GPL-3.0-or-later. See the [upstream README](https://github.com/dkaraush/tinyasr/blob/fcb04d3b46fde69a6f73461a75567f94d613f0f9/README.md), [model checkpoints and training information](https://huggingface.co/TelegramMessenger/TinyASR), and [YODAS v3 dataset attribution](https://huggingface.co/datasets/espnet/yodas3). The bundled model file is unchanged.
+- **tinyasr en/ru/uk**: [original unchanged model at `fcb04d3b46fde69a6f73461a75567f94d613f0f9`](https://github.com/dkaraush/tinyasr/blob/fcb04d3b46fde69a6f73461a75567f94d613f0f9/models/en-ru-uk.tzf.gz), now distributed under Apache-2.0 as confirmed by the [current model repository](https://huggingface.co/TelegramMessenger/TinyASR/blob/main/models/en-ru-uk.tzf.gz). See [upstream license change](https://github.com/dkaraush/tinyasr/commit/ded454fb883c967cbb970a866170ada4b7f85fc9), [model checkpoints and training information](https://huggingface.co/TelegramMessenger/TinyASR), and [YODAS v3 dataset attribution](https://huggingface.co/datasets/espnet/yodas3).
+- **TinyLID**: [unchanged upstream quantized language identification model](https://huggingface.co/TelegramMessenger/TinyASR/blob/main/models/tinylid.bin.gz), Apache-2.0; used only for Auto. [Apache license](LICENSE).
 - **Silero VAD**: [unchanged copy bundled upstream](https://github.com/dkaraush/tinyasr/blob/fcb04d3b46fde69a6f73461a75567f94d613f0f9/models/silero_vad.onnx.gz), [MIT license](licenses/SILERO-MIT.txt).
 - [File versions and SHA-256 / Версии и контрольные суммы](models/SOURCES.txt).
 
@@ -49,7 +50,7 @@ Versions are pinned in [Cargo.lock](Cargo.lock). This list covers the Windows x6
 | shlex 2.0.1 | MIT OR Apache-2.0 | [crate](https://crates.io/crates/shlex/2.0.1) · [LICENSE-APACHE](licenses/shlex-2.0.1/LICENSE-APACHE), [LICENSE-MIT](licenses/shlex-2.0.1/LICENSE-MIT) |
 | simd-adler32 0.3.10 | MIT | [crate](https://crates.io/crates/simd-adler32/0.3.10) · [LICENSE.md](licenses/simd-adler32-0.3.10/LICENSE.md) |
 | syn 2.0.119 | MIT OR Apache-2.0 | [crate](https://crates.io/crates/syn/2.0.119) · [LICENSE-APACHE](licenses/syn-2.0.119/LICENSE-APACHE), [LICENSE-MIT](licenses/syn-2.0.119/LICENSE-MIT) |
-| tinyasr 0.1.0 | GPL-3.0-or-later | [crate](https://crates.io/crates/tinyasr/0.1.0) · [LICENSE](licenses/tinyasr-0.1.0/LICENSE) |
+| tinyasr 0.1.0 (Git revision c2e03f26) | Apache-2.0 | [pinned upstream source](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84) · [LICENSE](licenses/tinyasr-0.1.0/LICENSE) |
 | toml 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 | [crate](https://crates.io/crates/toml/1.2.3+spec-1.1.0) · [LICENSE-APACHE](licenses/toml-1.2.3+spec-1.1.0/LICENSE-APACHE), [LICENSE-MIT](licenses/toml-1.2.3+spec-1.1.0/LICENSE-MIT) |
 | toml_datetime 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 | [crate](https://crates.io/crates/toml_datetime/1.1.3+spec-1.1.0) · [LICENSE-APACHE](licenses/toml_datetime-1.1.3+spec-1.1.0/LICENSE-APACHE), [LICENSE-MIT](licenses/toml_datetime-1.1.3+spec-1.1.0/LICENSE-MIT) |
 | toml_parser 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 | [crate](https://crates.io/crates/toml_parser/1.1.7+spec-1.1.0) · [LICENSE-APACHE](licenses/toml_parser-1.1.7+spec-1.1.0/LICENSE-APACHE), [LICENSE-MIT](licenses/toml_parser-1.1.7+spec-1.1.0/LICENSE-MIT) |

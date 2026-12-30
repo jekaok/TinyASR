@@ -1,7 +1,11 @@
-## English
-First public release: offline push-to-talk dictation for Windows x64. Russian and English interface; recognition in Russian, Ukrainian, and English. Run the portable `TinyASR.exe`, hold left Ctrl, speak, and release to paste. The executable is unsigned. Startup with Windows and temporary audio ducking are enabled on first run; both can be disabled in the tray menu.
+## TinyASR v0.2.0 · Windows x64
 
-## Русский
-Первый публичный релиз: офлайн-диктовка для Windows x64. Интерфейс на русском и английском, распознавание русского, украинского и английского. Запусти автономный `TinyASR.exe`, зажми левый Ctrl, продиктуй и отпусти клавишу для вставки текста. EXE не подписан. Автозапуск и временное приглушение при первом запуске включены; оба пункта можно отключить в трее.
+**Русский:** обновлён движок TinyASR, добавлено отдельное автоопределение языка TinyLID, переход на Apache 2.0. Сохранены русский по умолчанию, настройки, горячие клавиши, приглушение и восстановление фокуса. Программа остаётся автономным EXE, без установки и скачивания моделей.
 
-**Source / Исходники:** [exact tagged source / исходники этой версии](https://github.com/eujekaok-del/TinyASR/tree/v0.1.0) under GPL‑3.0‑or‑later; see the repository for dependency licenses and build instructions. Check the download against `SHA256SUMS.txt`.
+**English:** updated TinyASR engine, dedicated TinyLID language identification in Auto, Apache 2.0 license. Existing settings, Russian defaults, hotkeys, audio ducking and focus recovery are preserved. One standalone EXE, no installer or model downloads.
+
+**Проверка / Testing:** на одинаковых тестовых записях Auto стал быстрее и верно выбрал язык длинных фраз; очень короткие фразы всё ещё могут определяться ошибочно. Ручной русский режим остаётся по умолчанию и поддерживает распространённые английские слова. / On identical test recordings, Auto was faster and selected the correct language for longer phrases; very short phrases may still be misclassified. Russian remains the default and supports common English words.
+
+[Test results / Результаты тестов](TEST_RESULTS.md).
+
+Windows x64, unsigned. Check `SHA256SUMS.txt`. Previous releases are retained under their original licenses.

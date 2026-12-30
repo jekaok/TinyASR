@@ -344,6 +344,7 @@ struct Job {
 enum Reply {
     Ready,
     Error,
+    RecognitionError,
     Text(String),
 }
 struct Active {
@@ -396,8 +397,11 @@ impl App {
                 return;
             }
             while let Ok(job) = rx.recv() {
-                let result = speech::recognize(&m, &job.pcm, job.rate, &job.lang);
-                if sender.send(Reply::Text(result)).is_err() {
+                let reply = match speech::recognize(&m, &job.pcm, job.rate, &job.lang) {
+                    Ok(result) => Reply::Text(result.text),
+                    Err(_) => Reply::RecognitionError,
+                };
+                if sender.send(reply).is_err() {
                     break;
                 }
             }
@@ -579,6 +583,12 @@ impl App {
                     self.destination = None;
                     self.tray(hwnd, NIM_MODIFY);
                     self.note(hwnd, self.cfg.ui.text().model_load_error);
+                }
+                Reply::RecognitionError => {
+                    self.processing = false;
+                    self.destination = None;
+                    self.tray(hwnd, NIM_MODIFY);
+                    self.note(hwnd, self.cfg.ui.text().recognition_error);
                 }
                 Reply::Text(text) => {
                     self.processing = false;
@@ -1208,9 +1218,12 @@ fn main() {
             let loaded_ms = start.elapsed().as_millis();
             let (audio, rate) = speech::wav(&input)?;
             let now = Instant::now();
-            let text = speech::recognize(&m, &audio, rate, &lang);
+            let result = speech::recognize(&m, &audio, rate, &lang)?;
+            let text = result.text;
+            let selected = result.language.as_deref().unwrap_or("none");
+            let confidence = result.confidence.map_or_else(|| "n/a".to_owned(), |c| format!("{c:.4}"));
             Ok(format!(
-                "languages={:?}\nload_ms={loaded_ms}\nrecognition_ms={}\n{text}\n",
+                "languages={:?}\nselected_language={selected}\nconfidence={confidence}\nload_ms={loaded_ms}\nrecognition_ms={}\n{text}\n",
                 m.langs(),
                 now.elapsed().as_millis()
             ))
